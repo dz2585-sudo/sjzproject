@@ -33,6 +33,7 @@ def main():
 
     action = RESULTS / "tracking_action_resolution/evaluation"
     for split in ("final", "stress"):
+        label = split.capitalize()
         paths_a10, paths_a14 = (
             [action / split / f"Hybrid-H3-A{actions}_s{seed}_windows.csv" for seed in range(60, 65)]
             for actions in (10, 14)
@@ -41,17 +42,14 @@ def main():
             mean(window_mean(path, "close_ticks", "ticks") for path in paths)
             for paths in (paths_a10, paths_a14)
         )
-        if split == "final":
-            hits_a10, hits_a14 = (
-                mean(window_mean(path, "hits") for path in paths)
-                for paths in (paths_a10, paths_a14)
-            )
-            print(f"Hybrid Final hits per 300 ticks: {hits_a10:.4f} -> {hits_a14:.4f}"
-                  f" ({hits_a14 - hits_a10:+.4f})")
-            print(f"Hybrid Final close: {close_a10:.4%} -> {close_a14:.4%}"
-                  f" ({100 * (close_a14 - close_a10):+.4f} percentage points)")
-        else:
-            print(f"Hybrid Stress close: {close_a10:.4%} -> {close_a14:.4%}")
+        hits_a10, hits_a14 = (
+            mean(window_mean(path, "hits") for path in paths)
+            for paths in (paths_a10, paths_a14)
+        )
+        print(f"Hybrid {label} hits per 300 ticks: {hits_a10:.4f} -> {hits_a14:.4f}"
+              f" ({hits_a14 - hits_a10:+.4f})")
+        print(f"Hybrid {label} close: {close_a10:.4%} -> {close_a14:.4%}"
+              f" ({100 * (close_a14 - close_a10):+.4f} percentage points)")
 
 
 if __name__ == "__main__":
