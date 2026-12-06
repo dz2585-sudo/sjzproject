@@ -11,14 +11,45 @@ from .tracking_planning.reference import require
 
 RELEASE=ROOT/'provenance/action_resolution_release'
 DOCUMENTS={'README.md','.gitignore','docs/research_index.md','docs/tracking_planning.md','docs/reproduce_latest_studies.md'}
+REVISION=Path('provenance/research_navigation_revision')
+REVISED_DOCUMENTS={'README.md','docs/research_index.md'}
 
 def contract():return read_json(RELEASE/'release.json')
+
+def verify_revised_doc(relative, root, released_sha256):
+    revision = read_json(root / REVISION / 'revision.json')
+    changes = revision['documentation_changes']
+    require(changes.keys() == REVISED_DOCUMENTS, 'Unexpected documentation revision scope')
+    entry = changes[relative]
+    require(sha(root / relative) == entry['published_sha256'],
+            'Reviewed release document changed ' + relative)
+    require(entry['release_sha256'] == released_sha256, 'Released document digest differs ' + relative)
+
+    previous_sha256 = released_sha256
+    if relative == 'README.md':
+        previous = read_json(root / 'provenance/readme_status_clarification/revision.json')
+        require(previous['original_readme_sha256'] == released_sha256, 'Previous README release digest differs')
+        previous_sha256 = previous['revised_readme_sha256']
+    require(entry['previous_sha256'] == previous_sha256, 'Previous document digest differs ' + relative)
+
+    archive = root / REVISION / 'previous_documents.zip'
+    require(sha(archive) == revision['previous_documents_archive_sha256'], 'Previous document archive changed')
+    with zipfile.ZipFile(archive) as snapshots:
+        released = snapshots.read('release/' + relative)
+        previous = snapshots.read('previous/' + relative)
+    require(hashlib.sha256(released).hexdigest() == released_sha256,
+            'Archived release document mismatch ' + relative)
+    require(hashlib.sha256(previous).hexdigest() == previous_sha256,
+            'Archived previous document mismatch ' + relative)
 
 def verify_doc(relative,expected,root=ROOT,release=None):
     require(relative in DOCUMENTS,'Unapproved release document scope '+relative)
     c=contract() if release is None else release;entry=c['documentation_changes'].get(relative)
     require(entry is not None and expected==entry['original_sha256'],'Unapproved release document change '+relative)
-    require(sha(root/relative)==entry['published_sha256'],'Reviewed release document changed '+relative)
+    if release is None and relative in REVISED_DOCUMENTS:
+        verify_revised_doc(relative, root, entry['published_sha256'])
+    else:
+        require(sha(root/relative)==entry['published_sha256'],'Reviewed release document changed '+relative)
     archive=root/c['original_documents_archive'];require(sha(archive)==c['original_documents_archive_sha256'],'Release document archive changed')
     with zipfile.ZipFile(archive) as z:raw=z.read(relative)
     require(hashlib.sha256(raw).hexdigest()==expected,'Archived baseline document mismatch')

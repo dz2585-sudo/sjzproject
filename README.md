@@ -1,16 +1,37 @@
 # AimRL: Grid Aiming and Continuous Tracking
 
-A CPU-based reinforcement-learning research project for ELEN E6885. The project studies how reward shaping and state representation affect learning to aim at and continuously follow a moving target. The simulator supplies coordinates directly. The original learned controller is evaluated separately from the inference-only firing guard.
+AimRL asks how state representation, boundary information and action choices affect continuous tracking in a CPU-based reinforcement learning study for ELEN E6885. In the 25×25 grid simulator, a controller moves a cursor or fires at a target that can turn and change speed. The simulator supplies coordinates directly.
 
-**Current status:** the boundary-stability study completed 100M formal + 4M pilot interactions. The zero-training short-horizon planning study completed 20 policy instances on new Final/Stress scenarios; Hybrid reaches the 75% Final close target while retaining hits, but the relative +5pp joint gate remains unmet. The completed two-cell action ablation improves D/C/H without training; Final exceeds 75% close, Stress and the relative +5pp gate remain unmet. Fourteen-action training is future work.
+| Research question | Main result | Detailed results |
+| --- | --- | --- |
+| How much does relative position help at the same budget? | With 5 million steps per run and the same base reward, mean Manhattan distance on Final fell from **16.469 to 1.502 cells** (Absolute Base → Relative Base). | [Representation report](results/tracking_improvement/results_summary.md#matched-results-and-all-training-seeds) |
+| Does adding boundary information improve close tracking? | With the same 5-million-step budget and learning-rate decay, Final close tracking fell from **73.185% to 57.825%** (R-Decay → B-Decay) for the tested boundary encoding. | [Boundary report](results/tracking_boundary_stability/results_summary.md#held-out-guarded-performance) |
+| What changes when the same three-step planner gets four extra moves? | In paired scenes, Hybrid A10 → A14 increased Final hits per 300 steps from **88.8128 to 112.7332** and Final close tracking from **75.0547% to 76.2769%**. Stress close tracking rose from **70.1420% to 72.3987%**. | [Action-resolution report](results/tracking_action_resolution/results_summary.md#results) |
 
-[Research index](docs/research_index.md) · [Two-cell actions](#two-cell-action-resolution-ablation) · [Boundary stability](#boundary-information-and-learning-rate-stability) · [Short-horizon planning](#short-horizon-planning-with-learned-terminal-values) · [Representation benchmark](#representation-benchmark) · [Reward trade-offs](#trackingshooting-reward-trade-offs) · [Firing guard](#q-learning-with-a-firing-guard) · [Progress, step by step](#progress-step-by-step) · [Demonstrations](#demonstrations) · [Artifact locations and path changes](#artifact-locations-and-path-changes) · [Installation and verification](#installation-and-verification) · [Limitations and next work](#limitations-and-next-work)
+[Research index and saved data](docs/research_index.md) · [Quick check from saved windows](#check-the-main-results)
 
-The [detailed research history](docs/project_history.md) records the reasoning behind each change. The [artifact guide](docs/artifact_paths.md) explains exact file locations, historical-to-current path mappings, and how to open the demonstrations.
+Close tracking is the share of steps with Manhattan distance at most one cell after the target moves. Hits use the target's position before it moves. The action study reused five frozen 10-action models with zero new training steps. On Final, the paired gains were **+23.9204 hits per 300 steps** and **+1.2223 percentage points** close tracking, calculated before rounding. Both Final Hybrid conditions reached 75%. A14 remained below 75% on Stress, and the close-tracking gain fell short of the prespecified +5-percentage-point target on both splits. Each study used its own holdouts, and every comparison above is within a study.
 
-Earlier full representation-study rollout (historical reference; its different budget is described below):
+## Check the main results
 
-![Full continuous-tracking comparison: archived Potential, Relative Base, Relative Potential, and predictive rule](results/tracking_improvement/render/seed3601000_main_comparison.gif)
+From the repository root, run the following with Python 3.13.9 (tested in Windows PowerShell). The script uses only the Python standard library and reads saved per-window counts.
+
+```powershell
+python scripts/check_main_results.py
+```
+
+It prints the two Final distance and close-tracking comparisons, the Hybrid Final means and deltas, and the Hybrid Stress close-tracking comparison. For the full saved-artifact audits and training entry points, see the [study reproduction guide](docs/reproduce_latest_studies.md), the [action-resolution audit](docs/tracking_action_resolution.md#reproduction-and-publication-audits) and the [representation training guide](docs/reproduction.md).
+
+[Two-cell actions](#two-cell-action-resolution-ablation) · [Boundary stability](#boundary-information-and-learning-rate-stability) · [Short-horizon planning](#short-horizon-planning-with-learned-terminal-values) · [Representation benchmark](#representation-benchmark) · [Reward trade-offs](#trackingshooting-reward-trade-offs) · [Firing guard](#q-learning-with-a-firing-guard) · [Progress, step by step](#progress-step-by-step) · [Demonstrations](#demonstrations) · [Artifact locations and path changes](#artifact-locations-and-path-changes) · [Installation and verification](#installation-and-verification) · [Limitations and next work](#limitations-and-next-work)
+
+<details>
+<summary>Watch a saved tracking demonstration</summary>
+
+![Historical comparison: archived Potential, Relative Base, Relative Potential, and predictive rule](results/tracking_improvement/render/seed3601000_main_comparison.gif)
+
+The [representation benchmark](#representation-benchmark) explains the mixed training budgets in this demonstration.
+
+</details>
 
 ## Boundary information and learning-rate stability
 
@@ -432,7 +453,7 @@ For example, the current saved Relative Potential model for training seed 10 is 
 
 ## Installation and verification
 
-**Documentation-only README revision:** historical hash-bound acceptance commands and the full historical test suite must be run at their frozen publication checkout. Use the [README revision record and exact checkout commands](provenance/readme_status_clarification/README.md) for that entry point, or run the current documentation audit shown there. Old contracts and expected hashes are unchanged; historical test counts below are not new checks of this revision.
+The current action-publication adapter verifies this README and the research index against the [documentation revision record](provenance/research_navigation_revision/revision.json). See the [prior README revision](provenance/readme_status_clarification/README.md) for its historical audit and frozen checkout commands.
 
 **Fresh-checkout reproduction:** use the [supported reproduction guide](docs/reproduction.md) for verified saved-model evaluation and independent fresh training. The new `aimrl.reproduce` entry point records its own session and avoids original-workspace-only startup files. The historical commands remain execution records.
 
@@ -442,7 +463,8 @@ The recorded Windows environment used Python 3.13.9, NumPy 2.5.4, Matplotlib 3.1
 python -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r requirements-reproduction.txt
 .\.venv\Scripts\python.exe scripts/check_setup.py
-.\.venv\Scripts\python.exe -m unittest discover -s tests -p "test_*.py" -v
+.\.venv\Scripts\python.exe -m aimrl.action_publication inputs --output .tmp/reproduction/action_inputs
+.\.venv\Scripts\python.exe -m aimrl.action_publication tests --output .tmp/reproduction/action_tests
 .\.venv\Scripts\python.exe -m aimrl.reproduce --mode verify --output .tmp/reproduction/publication_check
 ```
 
