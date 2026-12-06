@@ -1,4 +1,4 @@
-import hashlib,tempfile,unittest,zipfile
+import hashlib,shutil,tempfile,unittest,zipfile
 from pathlib import Path
 from aimrl.action_publication import verify_doc,omission
 from aimrl.tracking_research.io import sha
@@ -20,6 +20,33 @@ class ActionPublicationTests(unittest.TestCase):
             (root/'README.md').write_bytes(b'unreviewed')
             with self.assertRaisesRegex(ValueError,'Reviewed'):verify_doc('README.md',expected,root,c)
             with self.assertRaisesRegex(ValueError,'Unapproved'):verify_doc('core.py',expected,root,c)
+    def test_current_document_revision_rejects_a_one_byte_edit(self):
+        from aimrl.action_publication import RELEASE, REVISION, ROOT, contract
+
+        release = contract()
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            paths = [
+                RELEASE.relative_to(ROOT) / 'original_documents.zip',
+                REVISION / 'revision.json',
+                REVISION / 'previous_documents.zip',
+                Path('provenance/readme_status_clarification/revision.json'),
+                Path('README.md'),
+                Path('docs/research_index.md'),
+            ]
+            for relative in paths:
+                destination = root / relative
+                destination.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copyfile(ROOT / relative, destination)
+            for relative in ('README.md', 'docs/research_index.md'):
+                with self.subTest(relative=relative):
+                    expected = release['documentation_changes'][relative]['original_sha256']
+                    verify_doc(relative, expected, root)
+                    copied = root / relative
+                    copied.write_bytes(b'!' + copied.read_bytes()[1:])
+                    with self.assertRaisesRegex(ValueError, 'Reviewed release document changed ' + relative):
+                        verify_doc(relative, expected, root)
+
     def test_only_private_snapshot_can_be_omitted(self):
         with tempfile.TemporaryDirectory() as tmp:
             root=Path(tmp);(root/'public.txt').write_bytes(b'PUBLICATION COPY')

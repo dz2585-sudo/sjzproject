@@ -1,0 +1,18 @@
+{
+  "release_commit": "80c25e452e38e46ee18a04e6e2fb668bb93d2367",
+  "previous_commit": "15cd54e9d4a0356bc8eff2b33dd55691bfab7184",
+  "scope": "Research landing page and index. The archive holds Git blob bytes under release/ and previous/.",
+  "previous_documents_archive_sha256": "b09108a1f2dd50bb3dd8e09fbdca7102206d20b785cbc65afcb0cd99db914423",
+  "documentation_changes": {
+    "README.md": {
+      "release_sha256": "eb7ad0eebf6dd29fb35ade62c98dbb01482dcbc80241ba80e9b22dd0e47d44a5",
+      "previous_sha256": "03cc9e7239117959f68a0921e5d506afe40ac3b678064a9dfc60e1493b71080b",
+      "published_sha256": "fdedfbb2025a1130caa5c678abfa5eaacf7a44a2eb2d7c2bf8966ef0b7d2110e"
+    },
+    "docs/research_index.md": {
+      "release_sha256": "542035470a37c490111f62b2f6432e6612f2de2d52d27ded9da43e351619c3c6",
+      "previous_sha256": "542035470a37c490111f62b2f6432e6612f2de2d52d27ded9da43e351619c3c6",
+      "published_sha256": "7413ba85e24a8be708bbf7b69c8da0e56319bb9aba84d837db414d97942de5e1"
+    }
+  }
+}
